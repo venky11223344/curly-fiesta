@@ -8,7 +8,6 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&family=Dancing+Script:wght@500;700&family=Inter:wght@400;600&display=swap">
 <style>
-/* Layout: one phone-shaped stage, full-screen scenes that fade between each other. Committed single pink look. */
 :root{
   --blush:#fff0f5; --petal:#ffd6e6; --rose:#e0457b; --wine:#8c1245; --cream:#fff8f1; --gold:#d9a441;
   --display:'Playfair Display',Georgia,serif; --script:'Dancing Script','Brush Script MT',cursive; --ui:Inter,system-ui,sans-serif;
@@ -33,10 +32,11 @@ button:focus-visible,.tap:focus-visible{outline:3px solid var(--wine);outline-of
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;position:relative;min-height:50px;width:100%;}
 .tap{background:none;padding:0;color:inherit;cursor:pointer}
 canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
-/* heart */
+/* music toggle */
+#music{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;z-index:20;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--rose);font-size:1.1rem;box-shadow:0 3px 10px #8c124530;display:none}
+#music.show{display:grid;place-items:center}
 .heart{width:min(260px,70vw);animation:beat 1.6s infinite}
 @keyframes beat{50%{transform:scale(1.07)}}
-/* passcode */
 .boxes{display:flex;gap:10px}
 .boxes span{width:48px;height:56px;border-radius:10px;background:#fff;border:2px solid var(--petal);display:grid;place-items:center;font:700 1.6rem var(--display);}
 .boxes span.f{background:var(--rose);color:#fff;border-color:var(--rose)}
@@ -45,20 +45,16 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .pad button:active{background:var(--petal)}
 .shake{animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
-/* balloons */
 .balloons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 30px}
 .balloons button{background:none;width:110px;padding:0;transition:transform .25s,opacity .25s}
 .balloons button.pop{transform:scale(1.8);opacity:0;pointer-events:none}
 .balloons svg{width:100%;display:block;animation:bob 3s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-8px)}}
 .badge{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:#fff;padding:4px 12px;border-radius:99px;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase}
-/* cake */
 .flame{transform-origin:50% 100%;animation:flick .25s infinite alternate}
 @keyframes flick{to{transform:scale(1.1,.9) rotate(3deg)}}
 .out .flame{display:none}
-/* bouquet + trees */
 .say{position:absolute;left:16px;top:90px;background:#fff;padding:8px 14px;border-radius:14px;font-size:.9rem;box-shadow:0 4px 12px #8c124522}
-/* letter */
 .env{width:min(260px,70vw);transition:transform .5s}
 .paper{width:100%;max-height:72%;overflow:auto;background:var(--cream);border:2px solid #ecc;border-radius:14px;padding:22px 18px;text-align:center;box-shadow:0 8px 24px #8c124530}
 .paper p{font-family:var(--script);font-size:1.25rem;line-height:1.5;margin:0 0 .6em;min-height:1.5em}
@@ -74,6 +70,11 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <body>
 
 <canvas id="fx"></canvas>
+
+<!-- Background song: put your own copy of the song next to this file and name it thattathil.mp3 -->
+<audio id="bgm" src="thattathil.mp3" loop preload="auto"></audio>
+<button id="music" aria-label="Mute or unmute music">♪</button>
+
 <main id="stage">
 
 <section class="scene on" id="s0">
@@ -88,7 +89,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
 <section class="scene" id="s1">
   <svg width="90" viewBox="0 0 100 110" aria-hidden="true"><rect x="18" y="46" width="64" height="56" rx="10" fill="#e0457b"/><path d="M32 46V32a18 18 0 0 1 36 0v14" stroke="#c9a14a" stroke-width="9" fill="none"/><circle cx="50" cy="70" r="7" fill="#fff"/><rect x="47" y="72" width="6" height="14" rx="3" fill="#fff"/></svg>
-  <h2>Enter passcode</h2>
+  <h2>Enter your day and month</h2>
   <div class="boxes" id="boxes"></div>
   <p class="hint" id="phint"></p>
   <div class="pad" id="pad"></div>
@@ -148,11 +149,11 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <script>
 // ---- Edit these to make it yours ----
 const CONFIG = {
-  name: 'Akka',
+  name: 'Athira Akka',
   passcode: '1312',
-  passHint: 'Something special is waiting for you',
+  passHint: 'Enter your birth day and month (DDMM)',
   letter: [
-    'Dear Akka,',
+    'Dear Athira Akka,',
     'Happy Birthday to someone truly special!',
     'You are kind-hearted, a true bestie and a sweet soul, and I am so grateful to have you in my life.',
     'You bring so much warmth and sweetness into my life. Every moment with you is precious.',
@@ -170,6 +171,12 @@ document.title='Happy Birthday, '+CONFIG.name;
 let cur=0; const scenes=$$('.scene');
 function go(i){scenes[cur].classList.remove('on');cur=i;scenes[i].classList.add('on');}
 
+// ---- background music (starts on the first tap, because browsers block autoplay) ----
+const bgm=$('#bgm'),mbtn=$('#music');let muted=false;
+bgm.volume=0.5;
+function playMusic(){if(muted)return;bgm.play().then(()=>{mbtn.classList.add('show')}).catch(()=>{})}
+mbtn.onclick=()=>{muted=!muted;if(muted){bgm.pause();mbtn.textContent='✕'}else{bgm.play().catch(()=>{});mbtn.textContent='♪'}};
+
 // ---- confetti ----
 const cv=$('#fx'),cx=cv.getContext('2d');let P=[];
 function size(){cv.width=innerWidth;cv.height=innerHeight}size();addEventListener('resize',size);
@@ -183,7 +190,7 @@ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(!reduce)rain();
 
 // ---- 0 heart ----
-$('#heart').onclick=()=>{burst(innerWidth/2,innerHeight/2);go(1)};
+$('#heart').onclick=()=>{playMusic();burst(innerWidth/2,innerHeight/2);go(1)};
 
 // ---- 1 passcode ----
 let code='';const boxes=$('#boxes');
@@ -214,8 +221,10 @@ $('#bl').onclick=e=>{const b=e.target.closest('button');if(!b||b.classList.conta
   popped++;$('#pc').textContent=popped+'/4 popped';if(popped===4)setTimeout(()=>{go(4);startMic()},900)};
 
 // ---- 4 candle ----
+// The song is paused here so the speaker doesn't blow out the candle through the mic, then resumes.
 let stream,actx,timer;
 async function startMic(){
+  bgm.pause();
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true});
     actx=new AudioContext();const an=actx.createAnalyser();actx.createMediaStreamSource(stream).connect(an);
     const d=new Uint8Array(an.fftSize);
@@ -224,7 +233,7 @@ async function startMic(){
 }
 function out(){clearInterval(timer);stream&&stream.getTracks().forEach(t=>t.stop());
   $('#cake').classList.add('out');$('#ct').textContent='Make a wish!';$('#blow').hidden=true;$('#bh').textContent='';
-  burst(innerWidth/2,innerHeight/2,90);setTimeout(()=>go(5),2200)}
+  burst(innerWidth/2,innerHeight/2,90);playMusic();setTimeout(()=>go(5),2200)}
 $('#blow').onclick=out;
 
 // ---- 5 bouquet ----
