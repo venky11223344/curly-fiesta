@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>venky message</title>
+<meta name="claude:search" content="An interactive birthday surprise site for one person. You tap a heart, enter a passcode, pop balloons, blow out a candle, receive a rose bouquet, read a typed love letter and open a gift. Pink, mobile-first, with confetti. Similar to a digital birthday card or gift reveal.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&family=Dancing+Script:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: one phone-shaped stage, full-screen scenes that fade between each other. Committed single pink look. */
+:root{
+  --blush:#fff0f5; --petal:#ffd6e6; --rose:#e0457b; --wine:#8c1245; --cream:#fff8f1; --gold:#d9a441;
+  --display:'Playfair Display',Georgia,serif; --script:'Dancing Script','Brush Script MT',cursive; --ui:Inter,system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--blush);color:var(--wine);font-family:var(--ui);overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+#stage{position:relative;height:100%;max-width:460px;margin:0 auto;}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;
+  background:linear-gradient(180deg,var(--blush),var(--petal));opacity:0;pointer-events:none;transition:opacity .6s;padding:20px 12px;min-width:0}
+.scene.on{opacity:1;pointer-events:auto;z-index:2}
+h1,h2{font-family:var(--display);font-style:italic;margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:2rem} h2{font-size:1.6rem}
+.script{font-family:var(--script);font-size:1.4rem;margin:0}
+.hint{font-size:.85rem;opacity:.7;margin:0}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible,.tap:focus-visible{outline:3px solid var(--wine);outline-offset:3px}
+.btn{background:var(--rose);color:#fff;font-weight:600;padding:12px 30px;border-radius:99px;box-shadow:0 6px 16px #e0457b55}
+.btn.ghost{background:#fff;color:var(--rose);border:2px solid var(--petal);box-shadow:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;position:relative;min-height:50px;width:100%;}
+.tap{background:none;padding:0;color:inherit;cursor:pointer}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+/* heart */
+.heart{width:min(260px,70vw);animation:beat 1.6s infinite}
+@keyframes beat{50%{transform:scale(1.07)}}
+/* passcode */
+.boxes{display:flex;gap:10px}
+.boxes span{width:48px;height:56px;border-radius:10px;background:#fff;border:2px solid var(--petal);display:grid;place-items:center;font:700 1.6rem var(--display);}
+.boxes span.f{background:var(--rose);color:#fff;border-color:var(--rose)}
+.pad{display:grid;grid-template-columns:repeat(3,62px);gap:12px}
+.pad button{height:62px;border-radius:50%;background:#fff;color:var(--wine);font:italic 600 1.5rem var(--display);box-shadow:0 3px 8px #8c124522}
+.pad button:active{background:var(--petal)}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+/* balloons */
+.balloons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 30px}
+.balloons button{background:none;width:110px;padding:0;transition:transform .25s,opacity .25s}
+.balloons button.pop{transform:scale(1.8);opacity:0;pointer-events:none}
+.balloons svg{width:100%;display:block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.badge{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:#fff;padding:4px 12px;border-radius:99px;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase}
+/* cake */
+.flame{transform-origin:50% 100%;animation:flick .25s infinite alternate}
+@keyframes flick{to{transform:scale(1.1,.9) rotate(3deg)}}
+.out .flame{display:none}
+/* bouquet + trees */
+.say{position:absolute;left:16px;top:90px;background:#fff;padding:8px 14px;border-radius:14px;font-size:.9rem;box-shadow:0 4px 12px #8c124522}
+/* letter */
+.env{width:min(260px,70vw);transition:transform .5s}
+.paper{width:100%;max-height:72%;overflow:auto;background:var(--cream);border:2px solid #ecc;border-radius:14px;padding:22px 18px;text-align:center;box-shadow:0 8px 24px #8c124530}
+.paper p{font-family:var(--script);font-size:1.25rem;line-height:1.5;margin:0 0 .6em;min-height:1.5em}
+.cur::after{content:"|";animation:blink .7s infinite}
+@keyframes blink{50%{opacity:0}}
+.gift{width:130px;transition:transform .15s}
+.gift.wob{animation:shake .3s}
+.count{position:absolute;top:-12px;right:-12px;background:var(--rose);color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:.9rem}
+.signature{font-family:var(--script);font-size:1.5rem;margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+<main id="stage">
+
+<section class="scene on" id="s0">
+  <p class="script">Hey <span class="nm"></span>, a surprise is waiting</p>
+  <button class="tap" id="heart" aria-label="Tap the heart to open">
+    <svg class="heart" viewBox="0 0 100 92"><defs><radialGradient id="hg" cx="35%" cy="30%"><stop offset="0" stop-color="#ff6b9a"/><stop offset="1" stop-color="#b3123f"/></radialGradient></defs>
+    <path d="M50 88C20 62 4 46 4 28 4 14 15 4 28 4c10 0 18 6 22 14C54 10 62 4 72 4c13 0 24 10 24 24 0 18-16 34-46 60z" fill="url(#hg)"/>
+    <path d="M22 22c4-8 12-10 18-6" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+  </button>
+  <p class="hint">Tap to open</p>
+</section>
+
+<section class="scene" id="s1">
+  <svg width="90" viewBox="0 0 100 110" aria-hidden="true"><rect x="18" y="46" width="64" height="56" rx="10" fill="#e0457b"/><path d="M32 46V32a18 18 0 0 1 36 0v14" stroke="#c9a14a" stroke-width="9" fill="none"/><circle cx="50" cy="70" r="7" fill="#fff"/><rect x="47" y="72" width="6" height="14" rx="3" fill="#fff"/></svg>
+  <h2>Enter passcode</h2>
+  <div class="boxes" id="boxes"></div>
+  <p class="hint" id="phint"></p>
+  <div class="pad" id="pad"></div>
+</section>
+
+<section class="scene" id="s2">
+  <h1>Happy Birthday,<br><span class="nm"></span></h1>
+  <svg width="170" viewBox="0 0 170 130" aria-hidden="true"><path d="M5 20 Q85 50 165 20" stroke="#8c1245" fill="none"/><g><path d="M25 28l12 3-6 14z" fill="#ff8fb3"/><path d="M60 36l12 2-5 14z" fill="#ffd36b"/><path d="M95 38l12-2-2 14z" fill="#8fd6c2"/><path d="M130 33l12-3 1 14z" fill="#b69cf2"/></g><rect x="45" y="75" width="80" height="45" rx="8" fill="#fff"/><rect x="45" y="75" width="80" height="14" rx="7" fill="#ff8fb3"/><rect x="82" y="50" width="6" height="25" fill="#e0457b"/><path d="M85 36c6 8 3 13 0 14-3-1-6-6 0-14z" fill="#ffb02e"/></svg>
+  <p class="script">Are you excited for what's next?</p>
+  <div class="row"><button class="btn" id="yes">Yes</button><button class="btn ghost" id="no">No</button></div>
+</section>
+
+<section class="scene" id="s3">
+  <span class="badge" id="pc">0/4 popped</span>
+  <h2>Pop all 4 balloons</h2>
+  <div class="balloons" id="bl"></div>
+</section>
+
+<section class="scene" id="s4">
+  <h2 id="ct">Blow the candle</h2>
+  <svg id="cake" width="220" viewBox="0 0 220 170" aria-label="Birthday cake with a lit candle"><ellipse cx="110" cy="154" rx="95" ry="10" fill="#0001"/><path d="M25 95a85 40 0 0 1 170 0v40a85 20 0 0 1-170 0z" fill="#5a2e22"/><path d="M25 95a85 40 0 0 1 170 0c0 10-10 14-20 10-8 12-20 12-28 4-10 10-24 10-32 2-10 10-24 8-30-2-10 8-24 6-30-4-14 6-30-2-30-10z" fill="#fff4ea"/><rect x="100" y="38" width="20" height="55" rx="4" fill="#c2335f"/><g class="flame"><path d="M110 8c14 16 8 26 0 28-8-2-14-12 0-28z" fill="#ffb02e"/><path d="M110 18c6 8 4 14 0 15-4-1-6-7 0-15z" fill="#fff3b0"/></g></svg>
+  <button class="btn" id="blow">Blow the candle</button>
+  <p class="hint" id="bh">Blow into the mic, or tap the button</p>
+</section>
+
+<section class="scene" id="s5" style="background:linear-gradient(180deg,#fff1e4,#ffd0e0)">
+  <h2>Your rose bouquet</h2>
+  <div class="say" id="say">Forever yours</div>
+  <svg id="bq" width="270" viewBox="0 0 270 280" aria-label="Bouquet of red roses"></svg>
+  <button class="btn" id="tolet">Next</button>
+</section>
+
+<section class="scene" id="s6" style="background:linear-gradient(180deg,#fff1e4,#ffd0e0)">
+  <h2>A message from my heart</h2>
+  <button class="tap" id="env" aria-label="Tap to open the letter">
+    <svg class="env" viewBox="0 0 200 140"><rect x="5" y="20" width="190" height="115" rx="8" fill="#fff6ea" stroke="#d9a441" stroke-width="2"/><path d="M5 25l95 65 95-65" fill="#f9c7d6" stroke="#d9a441" stroke-width="2"/></svg>
+  </button>
+  <p class="hint" id="eh">Tap to open</p>
+  <div class="paper" id="paper" hidden></div>
+  <button class="btn" id="togift" hidden>Next</button>
+</section>
+
+<section class="scene" id="s7">
+  <h2 id="gt">One last thing...</h2>
+  <p class="script" id="gs">Tap the gift</p>
+  <div style="position:relative">
+    <button class="tap" id="gift" aria-label="Tap the gift"><svg class="gift" id="gsvg" viewBox="0 0 100 100"><rect x="12" y="40" width="76" height="52" rx="6" fill="#ff9fc0"/><rect x="8" y="30" width="84" height="18" rx="5" fill="#ff7aa8"/><rect x="45" y="30" width="10" height="62" fill="#fff"/><path d="M50 30C30 8 14 22 38 30zM50 30c20-22 36-8 12 0z" fill="#fff"/></svg></button>
+    <span class="count" id="cnt">3</span>
+  </div>
+  <div id="final" hidden>
+    <p class="script" style="font-size:1.7rem" id="fin"></p>
+    <p class="signature" id="sig"></p>
+  </div>
+</section>
+</main>
+
+<script>
+// ---- Edit these to make it yours ----
+const CONFIG = {
+  name: 'Akka',
+  passcode: '1312',
+  passHint: 'Something special is waiting for you',
+  letter: [
+    'Dear Akka,',
+    'Happy Birthday to someone truly special!',
+    'You are kind-hearted, a true bestie and a sweet soul, and I am so grateful to have you in my life.',
+    'You bring so much warmth and sweetness into my life. Every moment with you is precious.',
+    'On your special day, I wish you all the happiness, love and joy that you deserve. May this year bring you countless beautiful moments and wonderful memories.',
+    "Here's to celebrating you today and always!",
+    'With love'
+  ],
+  finale: 'This year, life brought us together as brother and sister. I may be a new chapter in your life, but I promise to be a forever part of your story. Happy Birthday, my dear sister! ❤️♾️',
+  signature: '— With love, Venky ❤️'
+};
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+$$('.nm').forEach(e=>e.textContent=CONFIG.name);
+document.title='Happy Birthday, '+CONFIG.name;
+let cur=0; const scenes=$$('.scene');
+function go(i){scenes[cur].classList.remove('on');cur=i;scenes[i].classList.add('on');}
+
+// ---- confetti ----
+const cv=$('#fx'),cx=cv.getContext('2d');let P=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight}size();addEventListener('resize',size);
+function burst(x,y,n=60){const c=['#ff6b9a','#ffd36b','#8fd6c2','#b69cf2','#fff','#e0457b'];
+  for(let i=0;i<n;i++)P.push({x,y,vx:(Math.random()-.5)*10,vy:Math.random()*-9-2,r:3+Math.random()*4,c:c[i%6],l:90+Math.random()*50});}
+function rain(){for(let i=0;i<90;i++)P.push({x:Math.random()*cv.width,y:-Math.random()*cv.height*.6,vx:(Math.random()-.5)*2,vy:1+Math.random()*3,r:3+Math.random()*4,c:['#ff6b9a','#ffd36b','#8fd6c2','#b69cf2','#e0457b'][i%5],l:260})}
+(function loop(){cx.clearRect(0,0,cv.width,cv.height);
+  P=P.filter(p=>p.l>0);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.15;p.l--;cx.globalAlpha=Math.min(1,p.l/30);cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.r,p.r*1.6);}
+  requestAnimationFrame(loop)})();
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(!reduce)rain();
+
+// ---- 0 heart ----
+$('#heart').onclick=()=>{burst(innerWidth/2,innerHeight/2);go(1)};
+
+// ---- 1 passcode ----
+let code='';const boxes=$('#boxes');
+boxes.innerHTML=[...CONFIG.passcode].map(()=>'<span></span>').join('');
+$('#phint').textContent=CONFIG.passHint;
+function draw(){[...boxes.children].forEach((b,i)=>{b.textContent=code[i]||'';b.className=code[i]?'f':''})}
+$('#pad').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-k="${k}" aria-label="${k==='⌫'?'Delete':k}">${k}</button>`).join('');
+$('#pad').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k==null)return;
+  if(k==='⌫')code=code.slice(0,-1);else if(code.length<CONFIG.passcode.length)code+=k;
+  draw();
+  if(code.length===CONFIG.passcode.length){
+    if(code===CONFIG.passcode){setTimeout(()=>{burst(innerWidth/2,300);go(2)},300)}
+    else{boxes.classList.add('shake');$('#phint').textContent='Not quite, try again';setTimeout(()=>{boxes.classList.remove('shake');code='';draw()},450)}
+  }};
+
+// ---- 2 yes/no ----
+$('#yes').onclick=()=>{burst(innerWidth/2,innerHeight/2);go(3)};
+const no=$('#no');
+function dodge(){no.style.position='absolute';no.style.left=Math.random()*60+'%';no.style.top=(Math.random()*120-40)+'px'}
+no.addEventListener('pointerenter',dodge);no.onclick=dodge;
+
+// ---- 3 balloons ----
+const cols=[['#bfe3ff','#5aa7e8'],['#ffd0e2','#f06c9b'],['#c9f2dc','#4fc08d'],['#e1d4ff','#9573e0']];
+$('#bl').innerHTML=cols.map((c,i)=>`<button aria-label="Balloon ${i+1}"><svg viewBox="0 0 80 130" style="animation-delay:${i*.4}s"><defs><radialGradient id="b${i}" cx="35%" cy="30%"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient></defs><ellipse cx="40" cy="45" rx="32" ry="40" fill="url(#b${i})"/><path d="M34 86l6 7 6-7z" fill="${c[1]}"/><path d="M40 93c-8 10 8 16 0 34" stroke="${c[1]}" fill="none"/></svg></button>`).join('');
+let popped=0;
+$('#bl').onclick=e=>{const b=e.target.closest('button');if(!b||b.classList.contains('pop'))return;
+  b.classList.add('pop');const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/3,25);
+  popped++;$('#pc').textContent=popped+'/4 popped';if(popped===4)setTimeout(()=>{go(4);startMic()},900)};
+
+// ---- 4 candle ----
+let stream,actx,timer;
+async function startMic(){
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    actx=new AudioContext();const an=actx.createAnalyser();actx.createMediaStreamSource(stream).connect(an);
+    const d=new Uint8Array(an.fftSize);
+    timer=setInterval(()=>{an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));if(m>70)out()},100);
+  }catch(e){$('#bh').textContent='Microphone is not available here, so tap the button to blow.'}
+}
+function out(){clearInterval(timer);stream&&stream.getTracks().forEach(t=>t.stop());
+  $('#cake').classList.add('out');$('#ct').textContent='Make a wish!';$('#blow').hidden=true;$('#bh').textContent='';
+  burst(innerWidth/2,innerHeight/2,90);setTimeout(()=>go(5),2200)}
+$('#blow').onclick=out;
+
+// ---- 5 bouquet ----
+function rose(x,y,r,c1,c2){let s=`<circle cx="${x}" cy="${y}" r="${r}" fill="${c2}"/>`;
+  for(let i=0;i<5;i++){const k=1-i*.19;s+=`<path d="M${x-r*k} ${y} a${r*k} ${r*k*.85} 0 0 1 ${r*k*2} 0 a${r*k*.6} ${r*k*.6} 0 0 1 ${-r*k*1.2} ${r*k*.55}" fill="${i%2?c2:c1}" stroke="${c2}" stroke-width="1" transform="rotate(${i*55} ${x} ${y})"/>`}
+  return s}
+const R=[[135,70,34],[84,100,28],[186,100,28],[110,138,26],[165,138,26],[135,108,30]];
+$('#bq').innerHTML=`<g stroke="#2f7a45" stroke-width="5" stroke-linecap="round"><path d="M135 100L135 235M84 125L125 235M186 125L145 235M110 160L130 235M165 160L140 235"/></g>
+<path d="M60 150l75 125 75-125z" fill="#fff6ea" stroke="#e8c9b0"/><path d="M95 205l40 70 40-70z" fill="#f4d3c5"/><path d="M110 258l25-18 25 18-25 12z" fill="#c2335f"/>`
+ +R.map(([x,y,r])=>rose(x,y,r,'#e0214f','#a50f33')).join('');
+const says=['Forever yours','Happy birthday','You are loved','Always with you'];let si=0;
+setInterval(()=>{si=(si+1)%says.length;$('#say').textContent=says[si]},2500);
+$('#tolet').onclick=()=>go(6);
+
+// ---- 6 letter ----
+$('#env').onclick=()=>{$('#env').hidden=true;$('#eh').hidden=true;const p=$('#paper');p.hidden=false;
+  const ps=CONFIG.letter.map(()=>{const e=document.createElement('p');p.appendChild(e);return e});
+  let li=0,ci=0;(function type(){
+    if(li>=CONFIG.letter.length){$('#togift').hidden=false;return}
+    const t=CONFIG.letter[li];ps[li].classList.add('cur');ps[li].textContent=t.slice(0,++ci);p.scrollTop=p.scrollHeight;
+    if(ci>=t.length){ps[li].classList.remove('cur');li++;ci=0;setTimeout(type,350)}else setTimeout(type,reduce?0:28)})()};
+$('#togift').onclick=()=>go(7);
+
+// ---- 7 gift ----
+let taps=3;
+$('#gift').onclick=()=>{taps--;const g=$('#gsvg');g.classList.remove('wob');void g.getBoundingClientRect();g.classList.add('wob');
+  $('#cnt').textContent=Math.max(taps,0);
+  if(taps<=0){$('#cnt').hidden=true;$('#gift').hidden=true;$('#gs').hidden=true;$('#gt').textContent='Happy Birthday, '+CONFIG.name+'!';
+    $('#final').hidden=false;$('#fin').textContent=CONFIG.finale;$('#sig').textContent=CONFIG.signature;burst(innerWidth/2,innerHeight/2,140);rain();}};
+</script>
+</body>
+</html>
